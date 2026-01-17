@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Life Empire – RPG Productivity</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        :root {
+            --bg: #f3f4f6;
+            --bg-alt: #ffffff;
+            --card: #ffffff;
+            --text: #1f2937;
+            --text-soft: #6b7280;
+            --border: #e5e7eb;
+            --accent: #4f46e5;
+            --accent-soft: #e0e7ff;
+            --gold: #f59e0b;
+            --gold-soft: #fef3c7;
+            --danger: #ef4444;
+            --success: #10b981;
+            
+            --radius-lg: 20px;
+            --radius-md: 12px;
+            --radius-pill: 50px;
+            --shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        [data-theme="dark"] {
+            --bg: #0f172a;
+            --bg-alt: #1e293b;
+            --card: #1e293b;
+            --text: #f1f5f9;
+            --text-soft: #94a3b8;
+            --border: #334155;
+            --accent: #6366f1;
+            --accent-soft: rgba(99, 102, 241, 0.2);
+            --gold-soft: rgba(245, 158, 11, 0.2);
+        }
+
+        [data-theme="neon"] {
+            --bg: #000000;
+            --bg-alt: #111;
+            --card: #111;
+            --text: #0f0;
+            --text-soft: #0a0;
+            --border: #0f0;
+            --accent: #f0f;
+            --accent-soft: #303;
+            --gold: #ff0;
+            --gold-soft: #330;
+            --radius-lg: 0px;
+            --radius-md: 0px;
+            --radius-pill: 0px;
+            font-family: 'Courier New', monospace;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            transition: background 0.3s ease;
+        }
+
+        .app {
+            width: 100%;
+            max-width: 1200px;
+            background: var(--bg-alt);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow);
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* HEADER */
+        header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; border-bottom: 1px solid var(--border); padding-bottom: 20px; }
+        .brand h1 { font-size: 28px; font-weight: 900; letter-spacing: -1px; background: linear-gradient(90deg, var(--accent), #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .brand p { font-size: 13px; color: var(--text-soft); font-weight: 500; }
+
+        .currency-hud { display: flex; gap: 12px; }
+        .hud-item { display: flex; flex-direction: column; align-items: flex-end; }
+        .hud-pill { display: flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: var(--radius-pill); font-weight: 700; font-size: 14px; border: 1px solid var(--border); }
+        .hud-pill.gold { background: var(--gold-soft); color: var(--gold); border-color: var(--gold); }
+        .hud-pill.xp { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+
+        /* LAYOUT */
+        .grid-layout { display: grid; grid-template-columns: 2.2fr 1fr; gap: 24px; }
+        @media (max-width: 850px) { .grid-layout { grid-template-columns: 1fr; } }
+
+        /* CARDS */
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; position: relative; overflow: hidden; }
+        .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .card-title { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; font-weight: 700; color: var(--text-soft); }
+
+        /* PROGRESS BAR */
+        .level-progress { position: relative; height: 12px; background: var(--border); border-radius: var(--radius-pill); overflow: hidden; margin: 10px 0; }
+        .level-fill { height: 100%; background: linear-gradient(90deg, var(--accent), #8b5cf6); width: 0%; transition: width 0.5s ease; }
+        .level-info { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--text-soft); margin-top: 5px; }
+
+        /* TABS */
+        .nav-tabs { display: flex; gap: 10px; margin-bottom: 20px; overflow-x: auto; padding-bottom: 5px; }
+        .tab { padding: 8px 20px; border-radius: var(--radius-pill); background: var(--bg); color: var(--text-soft); border: 1px solid var(--border); cursor: pointer; font-weight: 600; font-size: 13px; transition: 0.2s; white-space: nowrap; }
+        .tab:hover { border-color: var(--accent); color: var(--accent); }
+        .tab.active { background: var(--accent); color: white; border-color: var(--accent); }
+
+        .tab-content { display: none; animation: fadeIn 0.3s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* INPUTS */
+        .input-row { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+        input, select { padding: 10px 14px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--bg); color: var(--text); flex: 1; outline: none; transition: 0.2s; min-width: 100px; }
+        input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+        
+        .btn { padding: 10px 24px; border-radius: var(--radius-md); border: none; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 6px; }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary { background: var(--accent); color: white; }
+        .btn-gold { background: var(--gold); color: white; }
+        .btn-success { background: var(--success); color: white; }
+
+        /* LISTS & ITEMS */
+        .list-wrap { display: flex; flex-direction: column; gap: 10px; }
+        .item-card { display: flex; justify-content: space-between; align-items: center; background: var(--bg); padding: 12px 16px; border-radius: var(--radius-md); border-left: 4px solid var(--border); transition: transform 0.2s; }
+        .item-card:hover { transform: translateX(2px); }
+        .p-high { border-left-color: var(--danger); }
+        .p-med { border-left-color: var(--gold); }
+        .p-low { border-left-color: var(--accent); }
+
+        .chip { font-size: 10px; padding: 2px 8px; border-radius: 4px; background: var(--border); color: var(--text-soft); font-weight: bold; text-transform: uppercase; }
+        
+        /* SCHEDULE STYLES (NEW) */
+        .schedule-grid { display: flex; flex-direction: column; gap: 8px; }
+        .schedule-block { display: grid; grid-template-columns: 80px 1fr auto; align-items: center; padding: 12px; background: var(--bg); border-radius: var(--radius-md); border: 1px solid var(--border); position: relative; overflow: hidden; }
+        .schedule-block.active { border: 2px solid var(--accent); background: var(--bg-alt); box-shadow: 0 0 15px var(--accent-soft); }
+        .schedule-block.active::before { content: "ACTIVE"; position: absolute; top: 0; right: 0; background: var(--accent); color: white; font-size: 9px; padding: 2px 6px; border-bottom-left-radius: 8px; font-weight: bold; }
+        
+        .time-slot { font-family: monospace; font-weight: bold; font-size: 12px; color: var(--text-soft); }
+        .schedule-info { display: flex; flex-direction: column; }
+        .schedule-type { font-size: 10px; text-transform: uppercase; font-weight: bold; letter-spacing: 0.5px; margin-bottom: 2px; }
+        .type-work { color: var(--accent); }
+        .type-train { color: var(--danger); }
+        .type-break { color: var(--success); }
+
+        /* CATEGORY TAGS */
+        .cat-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .cat-tag { display: flex; align-items: center; gap: 6px; font-size: 12px; padding: 6px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-pill); font-weight: 600; }
+        .cat-del { color: var(--danger); cursor: pointer; font-weight: bold; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+
+        /* MARKET ITEMS */
+        .market-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+        .market-item { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 15px; text-align: center; display: flex; flex-direction: column; justify-content: space-between; height: 100%; }
+        .price-tag { color: var(--gold); font-weight: 800; font-size: 14px; margin: 8px 0; }
+
+        /* LOGS */
+        .log-container { max-height: 250px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
+        .log-entry { padding: 6px 8px; border-radius: 4px; color: var(--text-soft); border-left: 2px solid transparent; }
+        .log-entry.gain { border-left-color: var(--success); background: rgba(16, 185, 129, 0.05); }
+        .log-entry.spend { border-left-color: var(--gold); background: rgba(245, 158, 11, 0.05); }
+
+        .theme-select { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; margin-top: 10px; }
+        .theme-opt { text-align: center; padding: 8px; font-size: 11px; border: 1px solid var(--border); cursor: pointer; border-radius: 6px; }
+        .theme-opt.active { background: var(--text); color: var(--bg-alt); border-color: var(--text); }
+
+    </style>
+</head>
+<body>
+
+<div class="app">
+    <header>
+        <div class="brand">
+            <h1>LIFE EMPIRE</h1>
+            <p>Gamified Life Operating System</p>
+        </div>
+        <div class="currency-hud">
+            <div class="hud-item">
+                <div class="hud-pill gold">
+                    <span>🪙</span> <span id="hud-gold">0</span>
+                </div>
+            </div>
+            <div class="hud-item">
+                <div class="hud-pill xp">
+                    <span>⚡</span> <span id="hud-level">Lvl 1</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="grid-layout">
+        
+        <div class="main-col">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">Progress</div>
+                    <div style="font-weight: 800; font-size: 20px;" id="xp-display">0 XP</div>
+                </div>
+                <div class="level-progress">
+                    <div class="level-fill" id="xp-bar"></div>
+                </div>
+                <div class="level-info">
+                    <span>Rank: <span id="rank-name">Novice</span></span>
+                    <span id="xp-next">Next Level: 500 XP</span>
+                </div>
+
+                <div style="margin-top: 30px;">
+                    <div class="nav-tabs">
+                        <div class="tab active" onclick="setTab('tasks', this)">⚔️ Quests</div>
+                        <div class="tab" onclick="setTab('schedule', this)">📅 Battle Plan</div>
+                        <div class="tab" onclick="setTab('market', this)">🛒 Market</div>
+                        <div class="tab" onclick="setTab('habits', this)">🔄 Habits</div>
+                        <div class="tab" onclick="setTab('categories', this)">📂 Protocols</div>
+                    </div>
+
+                    <div id="tab-tasks" class="tab-content active">
+                        <div class="input-row">
+                            <input type="text" id="task-input" placeholder="New Quest Name..." style="flex: 2;">
+                            <select id="task-cat"></select>
+                            <select id="task-priority" style="max-width: 100px;">
+                                <option value="1">Low</option>
+                                <option value="2" selected>Med</option>
+                                <option value="3">High</option>
+                            </select>
+                            <button class="btn btn-primary" onclick="addTask()">Add</button>
+                        </div>
+                        <div id="task-list" class="list-wrap"></div>
+                        <div id="empty-tasks" style="text-align: center; color: var(--text-soft); padding: 20px; font-size: 13px;">No active quests.</div>
+                    </div>
+
+                    <div id="tab-schedule" class="tab-content">
+                        <div class="input-row">
+                            <input type="time" id="sch-start" required>
+                            <input type="time" id="sch-end" required>
+                            <input type="text" id="sch-name" placeholder="Activity Name" style="flex: 2;">
+                            <select id="sch-type">
+                                <option value="work">Work</option>
+                                <option value="train">Train</option>
+                                <option value="break">Break</option>
+                                <option value="other">Other</option>
+                            </select>
+                            <button class="btn btn-primary" onclick="addSchedule()">Plan</button>
+                        </div>
+                        <div id="schedule-list" class="schedule-grid"></div>
+                    </div>
+
+                    <div id="tab-market" class="tab-content">
+                        <div class="input-row">
+                            <input type="text" id="reward-input" placeholder="Reward Name" style="flex: 2;">
+                            <input type="number" id="reward-cost" placeholder="Cost" style="max-width: 100px;">
+                            <button class="btn btn-gold" onclick="addReward()">Create</button>
+                        </div>
+                        <div id="market-list" class="market-grid"></div>
+                    </div>
+
+                    <div id="tab-habits" class="tab-content">
+                        <div class="input-row">
+                            <input type="text" id="habit-input" placeholder="Daily Habit...">
+                            <button class="btn btn-primary" onclick="addHabit()">Track</button>
+                        </div>
+                        <div id="habit-list" class="list-wrap"></div>
+                    </div>
+
+                    <div id="tab-categories" class="tab-content">
+                        <div class="input-row">
+                            <input type="text" id="cat-input" placeholder="New Category Name...">
+                            <button class="btn btn-primary" onclick="addCategory()">Create</button>
+                        </div>
+                        <div id="cat-list" class="cat-tags"></div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <div class="side-col" style="display: flex; flex-direction: column; gap: 20px;">
+            <div class="card">
+                <div class="card-title">System Log</div>
+                <div class="log-container" id="activity-log"></div>
+            </div>
+            <div class="card">
+                <div class="card-title">Settings</div>
+                <div class="theme-select">
+                    <div class="theme-opt active" onclick="setTheme('default', this)">Light</div>
+                    <div class="theme-opt" onclick="setTheme('dark', this)">Dark</div>
+                    <div class="theme-opt" onclick="setTheme('neon', this)">Neon</div>
+                </div>
+                <div style="margin-top:15px; text-align: center;">
+                    <button onclick="resetData()" style="background:none; border:none; color:var(--danger); font-size:11px; cursor:pointer; text-decoration:underline;">Reset System</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const LEVEL_CAP = 500;
+    const RANKS = ["Novice", "Apprentice", "Adept", "Expert", "Master", "Grandmaster", "Emperor"];
+
+    let state = {
+        xp: 0,
+        level: 1,
+        gold: 0,
+        categories: [],
+        tasks: [],
+        habits: [],
+        rewards: [],
+        schedule: [], // New Feature
+        logs: [],
+        theme: 'default'
+    };
+
+    function init() {
+        const saved = localStorage.getItem('lifeEmpireRPG_v2');
+        if (saved) {
+            state = JSON.parse(saved);
+            if (!state.schedule) state.schedule = [];
+        } else {
+            // DEFAULTS
+            state.categories = ["Career", "Fitness", "Finance", "Learning"];
+            state.rewards = [
+                { id: 1, name: "Coffee Break", cost: 20 },
+                { id: 2, name: "Gaming Session", cost: 100 }
+            ];
+            // Default Schedule Example
+            state.schedule = [
+                { id: 1, start: "08:00", end: "09:00", name: "Morning Routine", type: "other", lastCheck: null },
+                { id: 2, start: "09:00", end: "12:00", name: "Deep Work", type: "work", lastCheck: null }
+            ];
+            log("System online. Prepare for productivity.", "gain");
+        }
+        renderAll();
+        
+        // Start live clock for schedule
+        setInterval(renderSchedule, 60000); // Update every minute
+    }
+
+    function save() {
+        localStorage.setItem('lifeEmpireRPG_v2', JSON.stringify(state));
+        updateHUD();
+    }
+
+    function resetData() {
+        if(confirm("Factory Reset? This cannot be undone.")) {
+            localStorage.removeItem('lifeEmpireRPG_v2');
+            location.reload();
+        }
+    }
+
+    // --- SCHEDULE LOGIC (NEW) ---
+    function addSchedule() {
+        const start = document.getElementById('sch-start').value;
+        const end = document.getElementById('sch-end').value;
+        const name = document.getElementById('sch-name').value.trim();
+        const type = document.getElementById('sch-type').value;
+
+        if(!start || !end || !name) return;
+
+        state.schedule.push({
+            id: Date.now(),
+            start, end, name, type,
+            lastCheck: null
+        });
+
+        // Sort chronologically
+        state.schedule.sort((a,b) => a.start.localeCompare(b.start));
+        
+        document.getElementById('sch-name').value = '';
+        save();
+        renderSchedule();
+        log(`Battle Plan updated: ${name}`);
+    }
+
+    function deleteSchedule(id) {
+        state.schedule = state.schedule.filter(s => s.id !== id);
+        save();
+        renderSchedule();
+    }
+
+    function checkInSchedule(id) {
+        const block = state.schedule.find(s => s.id === id);
+        const today = new Date().toDateString();
+        
+        if (block.lastCheck !== today) {
+            block.lastCheck = today;
+            gainRewards(40, 20, `Checked in: ${block.name}`);
+            save();
+            renderSchedule();
+        }
+    }
+
+    function renderSchedule() {
+        const list = document.getElementById('schedule-list');
+        list.innerHTML = '';
+        
+        const now = new Date();
+        const currentTime = now.getHours().toString().padStart(2, '0') + ":" + now.getMinutes().toString().padStart(2, '0');
+        const today = now.toDateString();
+
+        state.schedule.forEach(item => {
+            // Check if active
+            const isActive = (currentTime >= item.start && currentTime < item.end);
+            const isChecked = item.lastCheck === today;
+            
+            // Color mapping
+            let typeColorClass = `type-${item.type}`;
+            
+            list.innerHTML += `
+                <div class="schedule-block ${isActive ? 'active' : ''}">
+                    <div class="time-slot">${item.start} - ${item.end}</div>
+                    <div class="schedule-info">
+                        <div class="schedule-type ${typeColorClass}">${item.type}</div>
+                        <div style="font-weight:600; font-size:14px;">${item.name}</div>
+                    </div>
+                    <div>
+                        ${isActive ? 
+                            `<button class="btn btn-success" style="padding:4px 8px; font-size:11px;" 
+                             onclick="checkInSchedule(${item.id})" ${isChecked ? 'disabled' : ''}>
+                             ${isChecked ? 'Checked In' : 'Check In (+20G)'}
+                             </button>` 
+                            : `<button class="btn" style="background:none; color:var(--text-soft); padding:0;" onclick="deleteSchedule(${item.id})">×</button>`
+                        }
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    // --- TASKS ---
+    function addTask() {
+        const txt = document.getElementById('task-input').value.trim();
+        const cat = document.getElementById('task-cat').value;
+        const pri = parseInt(document.getElementById('task-priority').value);
+        if (!txt) return;
+        if (!cat) { alert("Create a category first!"); setTab('categories'); return; }
+
+        state.tasks.push({ id: Date.now(), text: txt, category: cat, priority: pri });
+        document.getElementById('task-input').value = '';
+        save();
+        renderTasks();
+    }
+
+    function completeTask(id) {
+        const idx = state.tasks.findIndex(t => t.id === id);
+        if (idx === -1) return;
+        const task = state.tasks[idx];
+        state.tasks.splice(idx, 1);
+        
+        let xp = 50, gold = 10;
+        if (task.priority === 2) { xp = 75; gold = 20; }
+        if (task.priority === 3) { xp = 120; gold = 50; }
+
+        gainRewards(xp, gold, `Quest Complete: ${task.text}`);
+        save();
+        renderTasks();
+    }
+
+    // --- HABITS ---
+    function addHabit() {
+        const txt = document.getElementById('habit-input').value.trim();
+        if (!txt) return;
+        state.habits.push({ id: Date.now(), text: txt, lastDone: null });
+        document.getElementById('habit-input').value = '';
+        save();
+        renderHabits();
+    }
+
+    function checkHabit(id) {
+        const habit = state.habits.find(h => h.id === id);
+        const today = new Date().toDateString();
+        if (habit.lastDone !== today) {
+            habit.lastDone = today;
+            gainRewards(30, 15, `Habit: ${habit.text}`);
+            save();
+            renderHabits();
+        }
+    }
+
+    // --- MARKET ---
+    function addReward() {
+        const name = document.getElementById('reward-input').value.trim();
+        const cost = parseInt(document.getElementById('reward-cost').value);
+        if (!name || !cost) return;
+        state.rewards.push({ id: Date.now(), name, cost });
+        document.getElementById('reward-input').value = '';
+        document.getElementById('reward-cost').value = '';
+        save();
+        renderMarket();
+    }
+
+    function buyReward(id) {
+        const r = state.rewards.find(i => i.id === id);
+        if (state.gold >= r.cost) {
+            state.gold -= r.cost;
+            log(`Purchased: ${r.name} (-${r.cost} Gold)`, "spend");
+            save();
+        } else {
+            alert("Insufficient Gold!");
+        }
+    }
+
+    function deleteReward(id) {
+        state.rewards = state.rewards.filter(r => r.id !== id);
+        save();
+        renderMarket();
+    }
+
+    // --- CATEGORIES ---
+    function addCategory() {
+        const val = document.getElementById('cat-input').value.trim();
+        if (!val || state.categories.includes(val)) return;
+        state.categories.push(val);
+        document.getElementById('cat-input').value = '';
+        save();
+        renderCategories();
+    }
+
+    function deleteCategory(name) {
+        if (state.categories.length <= 1) { alert("Keep one protocol active."); return; }
+        if (confirm(`Delete ${name} and all quests?`)) {
+            state.categories = state.categories.filter(c => c !== name);
+            state.tasks = state.tasks.filter(t => t.category !== name);
+            save();
+            renderCategories();
+            renderTasks();
+        }
+    }
+
+    // --- CORE ---
+    function gainRewards(xp, gold, msg) {
+        state.xp += xp;
+        state.gold += gold;
+        const newLevel = Math.floor(state.xp / LEVEL_CAP) + 1;
+        if (newLevel > state.level) {
+            state.level = newLevel;
+            log(`🌟 LEVEL UP! Rank ${state.level}`);
+        }
+        log(`${msg} (+${xp}XP, +${gold}G)`, "gain");
+    }
+
+    function log(msg, type = "") {
+        const time = new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+        state.logs.unshift({ time, msg, type });
+        if (state.logs.length > 30) state.logs.pop();
+        renderLogs();
+    }
+
+    // --- RENDERERS ---
+    function renderAll() {
+        renderCategories();
+        renderTasks();
+        renderHabits();
+        renderMarket();
+        renderSchedule();
+        renderLogs();
+        updateHUD();
+        
+        document.documentElement.setAttribute('data-theme', state.theme);
+        document.querySelectorAll('.theme-opt').forEach(o => {
+            o.classList.toggle('active', o.innerText.toLowerCase() === state.theme);
+        });
+    }
+
+    function renderTasks() {
+        const list = document.getElementById('task-list');
+        list.innerHTML = '';
+        if(state.tasks.length === 0) {
+            document.getElementById('empty-tasks').style.display = 'block';
+            return;
+        }
+        document.getElementById('empty-tasks').style.display = 'none';
+
+        state.tasks.forEach(t => {
+            let pClass = t.priority === 3 ? 'p-high' : (t.priority === 2 ? 'p-med' : 'p-low');
+            let pText = t.priority === 3 ? 'High' : (t.priority === 2 ? 'Med' : 'Low');
+            list.innerHTML += `
+                <div class="item-card ${pClass}">
+                    <div>
+                        <div style="font-weight:600; font-size:14px;">${t.text}</div>
+                        <div style="display:flex; gap:6px; margin-top:4px;">
+                            <span class="chip">${t.category}</span>
+                            <span class="chip" style="color:var(--text);">${pText}</span>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" style="padding: 6px 12px; font-size:12px;" onclick="completeTask(${t.id})">Done</button>
+                </div>`;
+        });
+    }
+
+    function renderHabits() {
+        const list = document.getElementById('habit-list');
+        list.innerHTML = '';
+        const today = new Date().toDateString();
+        state.habits.forEach(h => {
+            const isDone = h.lastDone === today;
+            list.innerHTML += `
+                <div class="item-card" style="${isDone ? 'opacity:0.5' : ''}">
+                    <div><strong>${h.text}</strong><div style="font-size:10px; color:var(--text-soft)">Daily</div></div>
+                    <button class="btn ${isDone ? '' : 'btn-primary'}" style="padding:6px 12px; font-size:12px;" onclick="checkHabit(${h.id})" ${isDone ? 'disabled' : ''}>${isDone ? 'Done' : 'Check'}</button>
+                </div>`;
+        });
+    }
+
+    function renderMarket() {
+        const grid = document.getElementById('market-list');
+        grid.innerHTML = '';
+        state.rewards.forEach(r => {
+            const canAfford = state.gold >= r.cost;
+            grid.innerHTML += `
+                <div class="market-item">
+                    <div style="font-weight:700; font-size:14px;">${r.name}</div>
+                    <div class="price-tag">${r.cost} 🪙</div>
+                    <button class="btn ${canAfford ? 'btn-gold' : ''}" style="width:100%; justify-content:center; ${!canAfford ? 'background:#ccc; cursor:not-allowed' : ''}" onclick="buyReward(${r.id})">Buy</button>
+                    <div style="margin-top:8px; font-size:10px; color:var(--danger); cursor:pointer;" onclick="deleteReward(${r.id})">Remove</div>
+                </div>`;
+        });
+    }
+
+    function renderCategories() {
+        const list = document.getElementById('cat-list');
+        const select = document.getElementById('task-cat');
+        list.innerHTML = ''; select.innerHTML = '';
+        state.categories.forEach(c => {
+            select.innerHTML += `<option value="${c}">${c}</option>`;
+            list.innerHTML += `<div class="cat-tag">${c}<span class="cat-del" onclick="deleteCategory('${c}')">×</span></div>`;
+        });
+    }
+
+    function renderLogs() {
+        document.getElementById('activity-log').innerHTML = state.logs.map(l => `<div class="log-entry ${l.type}">[${l.time}] ${l.msg}</div>`).join('');
+    }
+
+    function updateHUD() {
+        document.getElementById('hud-gold').innerText = state.gold.toLocaleString();
+        document.getElementById('hud-level').innerText = "Lvl " + state.level;
+        document.getElementById('xp-display').innerText = `${state.xp} XP`;
+        
+        const rankIndex = Math.min(state.level - 1, RANKS.length - 1);
+        document.getElementById('rank-name').innerText = RANKS[rankIndex];
+        
+        const currentLevelStart = (state.level - 1) * LEVEL_CAP;
+        const progress = Math.min(((state.xp - currentLevelStart) / LEVEL_CAP) * 100, 100);
+        document.getElementById('xp-bar').style.width = `${progress}%`;
+        document.getElementById('xp-next').innerText = `Next: ${state.level * LEVEL_CAP} XP`;
+    }
+
+    function setTab(name, btn) {
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        document.getElementById('tab-' + name).classList.add('active');
+        if(btn) btn.classList.add('active');
+    }
+
+    function setTheme(name, btn) {
+        state.theme = name;
+        save();
+        renderAll();
+    }
+
+    init();
+</script>
+</body>
+</html>
